@@ -27,8 +27,9 @@ li.on .bx{background:#e4572e;border-color:#e4572e}
 li.on .bx:after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
 li.on .t{color:#9aa8a0;text-decoration:line-through}
 .df{color:#1f7a3d;font-size:14px;font-weight:bold}
-.hide li.on{display:none}
-.hide .sec.empty{display:none}
+.sec.empty{display:none}
+.hide .gotsec{display:none}
+.gotsec h2{color:#e4572e}
 #foot{max-width:680px;margin:0 auto;font-size:15px;color:#5b6b63;padding:10px 16px 40px}
 .btn{font-size:16px;color:#e4572e;background:#fff;border:1px solid #e4572e;border-radius:22px;padding:0 18px;height:44px;margin:10px 8px 0 0;-webkit-appearance:none}
 #ask{display:none;margin-top:10px}
@@ -102,19 +103,39 @@ h3{margin:4px 0 6px;font-size:22px;line-height:1.15}
     if (on && !has) { el.className = (el.className ? el.className + ' ' : '') + c; }
     if (!on && has) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
   }
-  var secs = document.getElementById('list').getElementsByTagName('div');
+  var list = document.getElementById('list');
+  var got = document.createElement('div');
+  got.className = 'sec gotsec'; got.id = 'gotsec';
+  got.innerHTML = '<h2><span class="sn">Got it</span><span class="sc" id="gotc"></span></h2><ul id="gotul"></ul>';
+  list.appendChild(got);
+  var gotul = document.getElementById('gotul');
+  var items = [], secList = [], all = list.getElementsByTagName('div'), i, j;
+  for (i = 0; i < all.length; i++) {
+    if (!hasClass(all[i], 'sec') || all[i] === got) continue;
+    var ul = all[i].getElementsByTagName('ul')[0];
+    var sc = null, sp = all[i].getElementsByTagName('span');
+    for (j = 0; j < sp.length; j++) { if (hasClass(sp[j], 'sc')) sc = sp[j]; }
+    var sec = { el: all[i], ul: ul, sc: sc, total: 0 };
+    secList.push(sec);
+    var lis = ul.getElementsByTagName('li');
+    for (j = 0; j < lis.length; j++) { items.push({ li: lis[j], sec: sec }); sec.total++; }
+  }
   function render(){
-    var n = 0, tot = 0, i, j;
-    for (i = 0; i < secs.length; i++) {
-      if (!hasClass(secs[i], 'sec')) continue;
-      var lis = secs[i].getElementsByTagName('li'), sn = 0;
-      for (j = 0; j < lis.length; j++) { var on = !!state[lis[j].id]; setClass(lis[j], 'on', on); if (on) sn++; }
-      var sc = secs[i].getElementsByTagName('span');
-      for (j = 0; j < sc.length; j++) { if (hasClass(sc[j], 'sc')) sc[j].innerHTML = sn ? (sn + '/' + lis.length) : ''; }
-      setClass(secs[i], 'empty', sn === lis.length);
-      n += sn; tot += lis.length;
+    var n = 0, tot = items.length, k, it, on;
+    for (k = 0; k < secList.length; k++) { secList[k].left = 0; }
+    for (k = 0; k < items.length; k++) {
+      it = items[k]; on = !!state[it.li.id];
+      setClass(it.li, 'on', on);
+      if (on) { gotul.appendChild(it.li); n++; } else { it.sec.ul.appendChild(it.li); it.sec.left++; }
     }
-    document.getElementById('count').innerHTML = (n === tot) ? ('All ' + tot + ' done') : (n + ' of ' + tot + ' in the cart');
+    for (k = 0; k < secList.length; k++) {
+      var s2 = secList[k];
+      if (s2.sc) s2.sc.innerHTML = (s2.left < s2.total) ? (s2.left + ' left') : '';
+      setClass(s2.el, 'empty', s2.left === 0);
+    }
+    document.getElementById('gotc').innerHTML = n ? String(n) : '';
+    setClass(got, 'empty', n === 0);
+    document.getElementById('count').innerHTML = (n === tot) ? ('All ' + tot + ' done') : ((tot - n) + ' left of ' + tot);
     document.getElementById('fill').style.width = (tot ? Math.round(n / tot * 100) : 0) + '%';
   }
   document.getElementById('list').onclick = function(e){
